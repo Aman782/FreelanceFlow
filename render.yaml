@@ -44,7 +44,7 @@ services:
       #    freelanceflow-api-x1y2.onrender.com), update this destination.
       - type: rewrite
         source: /api/*
-        destination: https://freelanceflow-api.onrender.com/api/*
+        destination: https://freelanceflow-api-705r.onrender.com/api/*
       # 2. Everything else serves the React app, so deep links like
       #    /projects/123 work on refresh. (Real files in dist/ always win.)
       - type: rewrite
