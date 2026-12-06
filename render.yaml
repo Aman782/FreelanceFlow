@@ -1,0 +1,66 @@
+# Render Blueprint: creates both services from this file.
+# Render dashboard → New → Blueprint → pick this repository.
+# Full walkthrough: docs/DEPLOYMENT.md
+services:
+  # ------------------------------------------------------------------ API --
+  - type: web
+    name: freelanceflow-api
+    runtime: node
+    plan: free # sleeps after 15 idle minutes; switch to "starter" to keep it awake
+    region: singapore # closest Render region to India; must match the static site for lowest latency
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # deploy only after GitHub Actions CI passes
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGODB_URI
+        sync: false # secret: Render asks for it when the Blueprint is created
+      - key: JWT_SECRET
+        generateValue: true # Render generates a random 256-bit secret
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+
+  # ------------------------------------------------------------- Frontend --
+  - type: web
+    name: freelanceflow-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+    routes:
+      # 1. API calls are proxied to the API service, so the browser sees one
+      #    origin. IMPORTANT: if Render gives your API a different URL (e.g.
+      #    freelanceflow-api-x1y2.onrender.com), update this destination.
+      - type: rewrite
+        source: /api/*
+        destination: https://freelanceflow-api.onrender.com/api/*
+      # 2. Everything else serves the React app, so deep links like
+      #    /projects/123 work on refresh. (Real files in dist/ always win.)
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Vite fingerprints asset file names, so they can be cached forever.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

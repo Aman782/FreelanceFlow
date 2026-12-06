@@ -1,0 +1,13 @@
+/* Tailwind CSS v4: one import, configured in CSS. Utility classes are generated
+   only for the class names actually used in src/, so the shipped CSS stays small. */
+@import "tailwindcss";
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+}
